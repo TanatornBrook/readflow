@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tutorial - ReadFlow Demo</title>
+
+    <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="css/readflow.css" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg rf-nav">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">ReadFlow Demo</a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="tutorial.html">Tutorial</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5 rf-tutorial" style="max-width: 880px;">
+
+        <header class="mb-5">
+            <h1 class="display-6 fw-bold">Building ReadFlow</h1>
+            <p class="lead text-muted">
+                A step-by-step walkthrough of how this site's two reading
+                features were built, written so another developer can put
+                the same patterns into their own site.
+            </p>
+        </header>
+
+        <section>
+            <h2>What you'll build</h2>
+            <p>
+                ReadFlow adds two small but genuinely useful behaviours
+                to any article page:
+            </p>
+            <ol>
+                <li>
+                    <strong>Reading-position save and resume.</strong>
+                    The site notices which paragraph you have scrolled
+                    to, saves it to <code>localStorage</code>, and offers
+                    a "resume" banner the next time you open the article.
+                </li>
+                <li>
+                    <strong>Inline text highlighting.</strong>
+                    Selecting any text inside the article shows a small
+                    popover with a <em>Highlight</em> button. Saved
+                    highlights persist across page reloads, and clicking
+                    a highlight removes it.
+                </li>
+            </ol>
+
+
+        <section>
+            <h2>Step 1 - Mark up an article so the script can find it</h2>
+            <p>
+                ReadFlow looks for one specific attribute,
+                <code>data-readflow-article</code>, on whichever element
+                wraps the article body. Everything else - the navigation,
+                the footer, even the page heading if it sits outside the
+                article - is ignored.
+            </p>
+<pre><code>&lt;article class="rf-article" data-readflow-article&gt;
+    &lt;h1&gt;Article title&lt;/h1&gt;
+    &lt;p class="rf-byline"&gt;By Author &middot; 12 min read&lt;/p&gt;
+
+    &lt;p&gt;First paragraph...&lt;/p&gt;
+    &lt;p&gt;Second paragraph...&lt;/p&gt;
+    &lt;!-- and so on --&gt;
+&lt;/article&gt;</code></pre>
+            <p>
+                The script tags each <code>&lt;p&gt;</code> inside the
+                article with a <code>data-rf-index</code> attribute on
+                page load. You don't need to add these yourself - the
+                script does it - but they are what makes the position
+                tracking and the highlight restoration work.
+            </p>
+        </section>
+
+        <section>
+            <h2>Step 2 - Track the reading position with IntersectionObserver</h2>
+            <p>
+                The first instinct here is to listen to the
+                <code>scroll</code> event and ask "which paragraph is at
+                the top of the viewport now?" That works, but it has a
+                real cost. Scroll handlers fire on every pixel of
+                movement, and on a long article that means hundreds of
+                callbacks a second. Each one forces a layout calculation,
+                which is exactly the kind of work you don't want on the
+                main thread when the user is trying to read.
+            </p>
+            <p>
+                <code>IntersectionObserver</code> is the modern answer
+                to that problem. You hand it a list of elements you care
+                about - in this case, every paragraph in the article -
+                and it tells you, asynchronously and efficiently, when
+                those elements cross a threshold relative to the viewport.
+            </p>
+<pre><code>const observer = new IntersectionObserver(
+    (entries) =&gt; {
+        entries.forEach((entry) =&gt; {
+            if (entry.isIntersecting) {
+                const idx = parseInt(entry.target.dataset.rfIndex, 10);
+                currentIndex = idx;
+                savePosition();   // debounced - see Step 3
+            }
+        });
+    },
+    {
+        // Shrink the observed region to the upper-middle of the
+        // viewport so a paragraph "counts" only when it crosses
+        // into roughly where the reader's eyes are.
+        rootMargin: "-25% 0px -50% 0px",
+        threshold: 0
+    }
+);
+
+paragraphs.forEach((p) =&gt; observer.observe(p));</code></pre>
+            <p>
+                The <code>rootMargin</code> is doing some quiet work
+                here. Without it, every paragraph would "count" the
+                moment any pixel of it entered the viewport, which
+                ended up tracking the bottom of the screen rather than
+                where a reader actually is. The negative top and bottom
+                margins effectively narrow the observation zone to the
+                upper third or so of the viewport, which feels much
+                closer to "the paragraph the reader is on".
+            </p>
+        </section>
+
+        <section>
+            <h2>Step 3 - Save the position to localStorage (but not too often)</h2>
+            <p>
+                Even with <code>IntersectionObserver</code> doing the
+                heavy lifting, calling <code>localStorage.setItem</code>
+                on every paragraph change is overkill. The reader doesn't
+                need their position updated thirty times in five seconds.
+                A debounce helper solves this in a few lines.
+            </p>
+<pre><code>function debounce(fn, wait) {
+    let timer = null;
+    return function debounced(...args) {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() =&gt; fn.apply(this, args), wait);
+    };
+}
+
+const savePosition = debounce(function () {
+    const positions = storageGet("readflow:position");
+    positions[window.location.pathname] = currentIndex;
+    storageSet("readflow:position", positions);
+}, 1500);</code></pre>
+            <p>
+                A few choices worth noting:
+            </p>
+            <ul>
+                <li>
+                    Positions are stored as an object keyed by the
+                    article's pathname. One key in
+                    <code>localStorage</code>, many articles inside it.
+                    Easier to manage than one key per article.
+                </li>
+                <li>
+                    The storage helpers wrap reads and writes in a
+                    <code>try/catch</code>. Private-mode browsers may
+                    throw on <code>localStorage</code>, and the script
+                    should still load the page when that happens.
+                </li>
+                <li>
+                    A debounce of 1.5 seconds is short enough that you
+                    almost never lose more than a paragraph of
+                    progress, and long enough that quick scrolling
+                    through the article doesn't cause a write storm.
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Step 4 - Offer a resume banner on return visits</h2>
+            <p>
+                On page load, the script checks
+                <code>localStorage</code> for a saved position. If one
+                exists and isn't right at the top of the article, it
+                inserts a small banner into the page offering to scroll
+                the reader back to that paragraph.
+            </p>
+<pre><code>function maybeShowResumeBanner(article) {
+    const positions = storageGet("readflow:position");
+    const savedIndex = positions[window.location.pathname];
+    if (typeof savedIndex !== "number" || savedIndex &lt;= 1) {
+        return;
+    }
+
+    const target = article.querySelector(
+        `p[data-rf-index="${savedIndex}"]`
+    );
+    if (!target) return;
+
+    // ...build the banner DOM and insert it...
+
+    resumeBtn.addEventListener("click", () =&gt; {
+        const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+        target.scrollIntoView({
+            behavior: reduced ? "auto" : "smooth",
+            block: "center"
+        });
+    });
+}</code></pre>
+            <div class="rf-callout">
+                <strong>Accessibility note.</strong>
+                The <code>prefers-reduced-motion</code> check is small
+                but important. Readers with vestibular sensitivity find
+                smooth-scrolling animations actively unpleasant. The
+                modern, polite move is to do a hard jump instead -
+                which is also instant, which is fine.
+            </div>
+        </section>
+
+        <section>
+            <h2>Step 5 - Handle text selection for highlights</h2>
+            <p>
+                The highlighting feature starts with the browser's
+                built-in selection events. When the user finishes
+                selecting text - most easily detected on the
+                <code>mouseup</code> event - the script checks whether
+                the selection is non-empty and lives entirely inside
+                one paragraph of the article. If both are true, a
+                small popover appears just above the selection.
+            </p>
+<pre><code>article.addEventListener("mouseup", handleSelection);
+
+function handleSelection() {
+    setTimeout(() =&gt; {
+        const selection = window.getSelection();
+        if (!selection || selection.isCollapsed) return;
+
+        const text = selection.toString().trim();
+        if (text.length === 0) return;
+
+        const range = selection.getRangeAt(0);
+        const startP = nearestParagraph(range.startContainer);
+        const endP = nearestParagraph(range.endContainer);
+        if (!startP || startP !== endP) return;
+
+        showPopover(range, startP);
+    }, 10);
+}</code></pre>
+            <div class="rf-callout rf-warn">
+                <strong>Why same-paragraph only?</strong>
+                Selections that cross paragraph boundaries can be
+                wrapped in <code>&lt;mark&gt;</code> tags too, but the
+                serialisation problem becomes considerably harder -
+                you have to track multiple ranges, store them as
+                separate highlights, and re-stitch them on reload.
+                For a proof-of-concept I deliberately restricted to
+                same-paragraph selections, which keeps the offset
+                model simple and the highlight restoration reliable.
+            </div>
+        </section>
+
+        <section>
+            <h2>Step 6 - Wrap a selection in &lt;mark&gt; using the Range API</h2>
+            <p>
+                When the user clicks the Highlight button, the script
+                wraps the current <code>Range</code> in a
+                <code>&lt;mark&gt;</code> element. The Range API has a
+                purpose-built method for this:
+                <code>range.surroundContents(element)</code>.
+            </p>
+<pre><code>function applyHighlight() {
+    const range = popover._range;
+    const paragraph = popover._paragraph;
+
+    const offsets = getOffsetsWithinParagraph(range, paragraph);
+    const text = range.toString();
+
+    const mark = document.createElement("mark");
+    mark.className = "rf-highlight";
+    mark.dataset.rfStart = offsets.start;
+    mark.dataset.rfEnd = offsets.end;
+    mark.dataset.rfParagraph = paragraph.dataset.rfIndex;
+    range.surroundContents(mark);
+
+    saveHighlight({
+        paragraph: paragraph.dataset.rfIndex,
+        start: offsets.start,
+        end: offsets.end,
+        text: text
+    });
+}</code></pre>
+            <p>
+                The clever bit is storing offsets relative to the
+                paragraph's plain text, not to the DOM. Even if a
+                later highlight changes the DOM structure inside the
+                paragraph, the character offsets relative to the
+                original text remain valid. That's what makes the
+                restore step in Step 8 work reliably.
+            </p>
+        </section>
+
+        <section>
+            <h2>Step 7 - Walk the text to find character offsets</h2>
+            <p>
+                Translating between a <code>Range</code> (which uses
+                <em>node + offset within node</em>) and a single
+                <em>character offset within the paragraph</em> needs
+                a tree walk. The <code>TreeWalker</code> API is built
+                for exactly this.
+            </p>
+<pre><code>function getOffsetsWithinParagraph(range, paragraph) {
+    const walker = document.createTreeWalker(
+        paragraph,
+        NodeFilter.SHOW_TEXT,
+        null
+    );
+
+    let charsSoFar = 0;
+    let start = -1, end = -1;
+    let node;
+
+    while ((node = walker.nextNode())) {
+        const nodeLength = node.textContent.length;
+        if (node === range.startContainer) {
+            start = charsSoFar + range.startOffset;
+        }
+        if (node === range.endContainer) {
+            end = charsSoFar + range.endOffset;
+            break;
+        }
+        charsSoFar += nodeLength;
+    }
+    return { start, end };
+}</code></pre>
+        </section>
+
+        <section>
+            <h2>Step 8 - Restore highlights on page load</h2>
+            <p>
+                The restoration runs the offset walk in reverse: take
+                the saved <code>{start, end}</code> pair, walk through
+                the paragraph's text nodes accumulating character
+                counts, and find the exact text node and offset
+                corresponding to those numbers. Then build a
+                <code>Range</code> from those positions and wrap it.
+            </p>
+            <p>
+                One subtle thing: highlights inside the same paragraph
+                need to be wrapped <em>back to front</em>. Otherwise,
+                the first wrap inserts a new <code>&lt;mark&gt;</code>
+                element, which splits text nodes and shifts all the
+                offsets after it.
+            </p>
+<pre><code>// Sort highlights so later ones in the same paragraph
+// are wrapped first
+const sorted = list.slice().sort((a, b) =&gt; {
+    if (a.paragraph !== b.paragraph) {
+        return Number(b.paragraph) - Number(a.paragraph);
+    }
+    return Number(b.start) - Number(a.start);
+});
+
+sorted.forEach((h) =&gt; {
+    const paragraph = article.querySelector(
+        `p[data-rf-index="${h.paragraph}"]`
+    );
+    if (paragraph) wrapRangeByOffsets(paragraph, h);
+});</code></pre>
+        </section>
+
+        <section>
+            <h2>Step 9 - Remove highlights on click (or keyboard)</h2>
+            <p>
+                Event delegation handles this nicely. Rather than
+                attaching a click listener to every <code>&lt;mark&gt;</code>
+                element - some of which don't exist yet at load time -
+                a single listener on the article checks whether the
+                click landed on a highlight, and acts accordingly.
+            </p>
+<pre><code>article.addEventListener("click", (event) =&gt; {
+    if (event.target.classList.contains("rf-highlight")) {
+        removeHighlight(event.target, article);
+    }
+});
+
+// Keyboard equivalent - Enter or Space on a focused highlight.
+// Matches the WAI-ARIA pattern for elements with role="button".
+article.addEventListener("keydown", (event) =&gt; {
+    if (event.target.classList.contains("rf-highlight") &&
+        (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        removeHighlight(event.target, article);
+    }
+});
+
+function removeHighlight(markEl, article) {
+    // Remove from storage by matching paragraph + start offset
+    const all = storageGet("readflow:highlights");
+    const articleId = window.location.pathname;
+    all[articleId] = (all[articleId] || []).filter((h) =&gt;
+        !(String(h.paragraph) === markEl.dataset.rfParagraph &&
+          Number(h.start) === parseInt(markEl.dataset.rfStart, 10))
+    );
+    storageSet("readflow:highlights", all);
+
+    // Unwrap the &lt;mark&gt;, moving its children back into place
+    const parent = markEl.parentNode;
+    while (markEl.firstChild) {
+        parent.insertBefore(markEl.firstChild, markEl);
+    }
+    parent.removeChild(markEl);
+    parent.normalize();  // merge the text nodes we just split
+}</code></pre>
+            <p>
+                For this to work via keyboard, the <code>&lt;mark&gt;</code>
+                also needs <code>tabindex="0"</code> and <code>role="button"</code>
+                set at the time it is created (and again when it is restored
+                on page load). Without those, the highlight is not focusable
+                and the <code>keydown</code> listener never fires on it.
+            </p>
+            <p>
+                The <code>parent.normalize()</code> call at the end is
+                easy to miss but important. Removing the
+                <code>&lt;mark&gt;</code> leaves the surrounding text
+                in two separate text nodes that happen to sit next to
+                each other. Without normalising, the next time you try
+                to highlight something nearby, the offset walk gets
+                confused. <code>normalize()</code> merges adjacent text
+                nodes back into one, which restores the simple
+                structure the offset walk expects.
+            </p>
+        </section>
+
+        <section>
+            <h2>Where to go next</h2>
+            <p>
+                Both features are intentionally small. They are the
+                spine of a larger reading helper - the kind of layer
+                ReadFlow was originally proposed to be - and they ship
+                in a single 350-line JavaScript file, with no external
+                dependencies. That seems like a reasonable place to
+                stop for a proof-of-concept.
+            </p>
+            <p>
+                Reasonable extensions:
+            </p>
+            <ul>
+                <li>
+                    <strong>Notes on highlights.</strong> Add a second
+                    button to the popover that opens a small text
+                    field, store the note alongside the highlight in
+                    the same record. The serialisation already has a
+                    slot for it.
+                </li>
+                <li>
+                    <strong>Cross-paragraph highlights.</strong> Store
+                    each highlight as an array of paragraph-scoped
+                    ranges rather than a single one. The restore logic
+                    then walks each in turn.
+                </li>
+                <li>
+                    <strong>Sync.</strong> Wire up a small server, post
+                    each highlight write to an endpoint, pull state on
+                    load. Encrypt on the client before sending - the
+                    server doesn't need to read note content, only
+                    store it.
+                </li>
+            </ul>
+            <p>
+                The point of the proof-of-concept is not to ship the
+                whole product. It is to show that the most interesting
+                pieces of the original proposal - the parts that
+                actually change how the article feels to read - can be
+                built today, in the browser, by anyone with a text
+                editor and a few hundred lines of JavaScript.
+            </p>
+        </section>
+
+        <section class="mt-5 pt-4 border-top text-muted small">
+            <p class="mb-1">
+                Code is on
+                <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>.
+                Try it out on the
+                <a href="article.html">sample article</a>.
+            </p>
+        </section>
+    </main>
+
+    <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

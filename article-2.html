@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>A short history of the bookmark - ReadFlow Demo</title>
+
+    <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="css/readflow.css" rel="stylesheet">
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg rf-nav">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">ReadFlow Demo</a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="tutorial.html">Tutorial</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <article class="rf-article" data-readflow-article>
+        <h1>A short history of the bookmark</h1>
+        <p class="rf-byline">By B. Writer &middot; 8 min read</p>
+
+        <p>The bookmark is one of those quiet inventions that we rarely
+        notice until it is missing. A strip of ribbon. A scrap of paper.
+        A folded corner. The act of marking one's place in a long text
+        is so familiar that it can feel as old as writing itself - but
+        the form it takes has changed more than most readers realise.</p>
+
+        <p>In medieval Europe, the earliest formal bookmarks were
+        small parchment tabs, often inked with reference numbers,
+        sewn or pasted onto the edge of a manuscript. Working scholars
+        sometimes attached a thin cord to the spine of a book so a
+        weighted tassel could fall across the open page. Both methods
+        survive in the modern hardback, where a ribbon stitched into
+        the binding is still considered a mark of a quality printing.</p>
+
+        <p>The printed bookmark - the loose card you slip between
+        pages - is a more recent thing. It appears in catalogues by
+        the middle of the nineteenth century, often as a promotional
+        item handed out by publishers. The library bookmark, with its
+        printed reminder of the return date, becomes a familiar
+        object in the twentieth. By then the bookmark had stopped
+        being a tool of scholars and become a tool of readers, which
+        is not quite the same thing.</p>
+
+        <p>What changed in the digital era is that the bookmark
+        stopped being an object you could lose. Web bookmarks live
+        in the browser, syncing across devices, never falling out of
+        a book on a train. But something else changed too. The
+        bookmark in a book records the page; the bookmark in a
+        browser records the document. There is no sense in which a
+        Chrome bookmark remembers the paragraph you were on.</p>
+
+        <p>That gap - between knowing which page you were reading
+        and knowing where on that page you stopped - has been quietly
+        annoying readers for as long as long-form writing has existed
+        on the web. Search functions help, sometimes, but they
+        require you to remember a phrase. Anchor links help, where
+        they exist, but most writing on the web does not provide them.
+        The browser's own scroll restoration helps, but only within a
+        single session - close the tab, and you are back at the top
+        of the article.</p>
+
+        <p>The interesting question is why a feature so obviously
+        useful, in such an established form on paper, has been so
+        slow to arrive on the web. Part of the answer is that the web
+        was designed around documents, not around readers. The
+        underlying data model has a great deal to say about pages,
+        links and forms, and very little to say about where a
+        particular reader has reached. Scroll position is treated as
+        ephemeral - a property of the moment, not of the reading.</p>
+
+        <p>Another part of the answer is that the obvious
+        implementations are surprisingly hard to get right. Marking a
+        position by paragraph index works only as long as the article
+        is not re-edited. Marking by selector works only as long as
+        the surrounding markup is stable. Marking by text content
+        works until the text changes, which on news sites can be
+        within the hour. Every approach is fragile in some
+        direction, which is perhaps why the web's larger publishers
+        have not tended to invest in it.</p>
+
+        <p>And yet, for the reader, the experience is unambiguous.
+        Either the page remembers where you were, or it does not.
+        Either the bookmark falls out of the book, or it stays in.
+        The distinction matters because it is the difference between
+        coming back to a piece of writing as a continuing reader, and
+        coming back to it as a stranger to your own attention. The
+        first is an invitation to finish. The second is, often, the
+        beginning of an abandoned tab.</p>
+
+        <p>It would be wrong to suggest that anyone needs a
+        bookmarking system in order to read. People have managed
+        with folded corners and remembered phrases for centuries.
+        But it is also true that the bookmark, as a small piece of
+        infrastructure, has been part of the reading experience for
+        as long as there has been writing long enough to lose your
+        place in. To have a web in which that small infrastructure
+        is missing is, in a small way, to have a web that has
+        forgotten one of the older things about reading.</p>
+
+        <p>That, at least, is the case for paying attention to the
+        humble bookmark. Not as a metaphor for anything grander, but
+        as a small example of how a reading-friendly web differs
+        from one that has only ever thought about pages. The
+        difference is not technological. It is a matter of where the
+        designer's attention is pointed.</p>
+
+        <p class="text-muted small mt-5 pt-3 border-top">
+            <em>Article sample written for the ReadFlow demo.</em>
+        </p>
+    </article>
+
+    <script src="js/readflow.js"></script>
+
+    <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

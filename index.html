@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ReadFlow Demo - Home</title>
+    <meta name="description" content="A demonstration site for the ReadFlow reading helper - showcasing inline highlights and reading position save/resume.">
+
+    <!-- Bootstrap 5 CSS (as used in unit material from Week 04) -->
+    <link href="vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- ReadFlow custom styles -->
+    <link href="css/readflow.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ========== Site navigation ========== -->
+    <nav class="navbar navbar-expand-lg rf-nav">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">ReadFlow Demo</a>
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="tutorial.html">Tutorial</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========== Main content ========== -->
+    <main class="container py-5">
+
+        <header class="mb-5 text-center">
+            <h1 class="display-5 fw-bold">ReadFlow</h1>
+            <p class="lead text-muted">
+                A small reading helper for long-form articles.
+                Save your spot, highlight what matters - all in the browser.
+            </p>
+        </header>
+
+        <section class="row g-4 mb-5">
+            <div class="col-md-4">
+                <div class="rf-card p-4 h-100 text-center">
+                    <h3 class="h5">Resume where you left off</h3>
+                    <p class="text-muted mb-0">
+                        ReadFlow remembers the paragraph you reached
+                        and offers a one-click return when you come back.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rf-card p-4 h-100 text-center">
+                    <h3 class="h5">Highlight as you read</h3>
+                    <p class="text-muted mb-0">
+                        Select any text inside an article and save
+                        a highlight. It will be waiting on your next visit.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rf-card p-4 h-100 text-center">
+                    <h3 class="h5">All on your device</h3>
+                    <p class="text-muted mb-0">
+                        Nothing leaves the browser. No sign-up.
+                        No telemetry. Your reading stays yours.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="h4 mb-4">Sample articles</h2>
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="rf-card p-4 h-100">
+                        <a href="article.html">
+                            <h3 class="h5">Why slow reading still matters</h3>
+                            <p class="text-muted mb-2 small">
+                                By A. Author &middot; 12 min read
+                            </p>
+                            <p class="mb-0">
+                                A look at what happens to comprehension when
+                                we let pages breathe, and why a slower pace
+                                may be the most underrated reading habit.
+                            </p>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="rf-card p-4 h-100">
+                        <a href="article-2.html">
+                            <h3 class="h5">A short history of the bookmark</h3>
+                            <p class="text-muted mb-2 small">
+                                By B. Writer &middot; 8 min read
+                            </p>
+                            <p class="mb-0">
+                                From silk ribbons to browser bookmarks -
+                                how the simple act of saving your place
+                                has changed over the centuries.
+                            </p>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mt-5 pt-4 border-top text-center">
+            <p class="text-muted small mb-0">
+                Demo built for SIT774 Task 10.3HD &middot;
+                <a href="tutorial.html">Read the tutorial</a>
+            </p>
+        </section>
+    </main>
+
+    <!-- Bootstrap JS bundle (for navbar toggle) -->
+    <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
